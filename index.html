@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Smart Spend">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="description" content="Smart Spend - Your personal expense tracker and financial dashboard">
+    <title>Smart Spend - Dashboard</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ===== LOGIN PAGE ===== -->
+    <div id="login-page" class="login-page">
+        <div class="login-bg-blob"></div>
+        <div class="login-card">
+            <!-- Logo -->
+            <div class="login-logo">
+                <div class="login-logo-icon"><i class="fa-solid fa-wallet"></i></div>
+                <h1>Smart Spend</h1>
+                <p>Track. Save. Grow.</p>
+            </div>
+
+            <!-- Error Message -->
+            <div id="login-error" class="login-error hidden">
+                <i class="fa-solid fa-circle-exclamation"></i> Invalid email or password.
+            </div>
+
+            <!-- Form -->
+            <form id="login-form" autocomplete="off">
+                <div class="login-field">
+                    <label><i class="fa-solid fa-envelope"></i> Email</label>
+                    <input type="email" id="login-email" placeholder="Enter your email" required />
+                </div>
+                <div class="login-field">
+                    <label><i class="fa-solid fa-lock"></i> Password</label>
+                    <div style="position:relative;">
+                        <input type="password" id="login-password" placeholder="Enter your password" required />
+                        <span id="toggle-pw" onclick="togglePassword()" style="position:absolute;right:1rem;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-muted);">
+                            <i class="fa-solid fa-eye"></i>
+                        </span>
+                    </div>
+                </div>
+                <button type="submit" class="login-btn" id="login-submit">
+                    <span id="login-btn-text">Sign In</span>
+                    <i class="fa-solid fa-arrow-right-long"></i>
+                </button>
+            </form>
+
+            <!-- Demo Credentials Box -->
+            <div class="demo-creds">
+                <div class="demo-creds-header">
+                    <i class="fa-solid fa-key"></i> Demo Credentials
+                </div>
+                <div class="demo-row" onclick="fillDemo()">
+                    <div>
+                        <span class="demo-label">Email</span>
+                        <span class="demo-val" id="demo-email-show">demo@smartspend.app</span>
+                    </div>
+                    <div>
+                        <span class="demo-label">Password</span>
+                        <span class="demo-val" id="demo-pw-show">Spend@2024</span>
+                    </div>
+                    <div class="demo-fill-hint"><i class="fa-solid fa-wand-magic-sparkles"></i> Tap to fill</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-root" style="display:none;">
+        <!-- Main Scrollable Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="user-greeting">
+                    <div class="user-avatar-circle" id="user-avatar-circle">D</div>
+                    <div>
+                        <p class="greeting" style="color:var(--text-muted); font-size:0.75rem; margin-bottom:0.1rem;">Welcome back 👋</p>
+                        <h2 class="user-name" id="header-username" style="font-size:1.1rem; font-weight:700;">Demo User</h2>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <select id="currency-selector" class="currency-select" title="Select Currency">
+                        <option value="INR">INR (₹)</option>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                    </select>
+                    <button class="icon-btn" id="theme-toggle" title="Toggle Theme"><i class="fa-solid fa-moon"></i></button>
+                    <button class="icon-btn" id="logout-btn" onclick="logoutUser()" title="Logout" style="color: var(--danger);">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEWS CONTAINER -->
+            <div class="views-wrapper">
+
+                <!-- VIEW: HOME -->
+                <div id="view-home" class="page-view active-view">
+
+                    <div class="home-hero">
+                        <div class="balance-module">
+                            <div class="bm-top">
+                                <div class="bm-title">Total Balance</div>
+                                <div class="bm-row">
+                                    <h2 class="bm-amount"><span id="curr-sym">$</span><span
+                                            id="total-balance">0.00</span></h2>
+                                    <div class="bm-pill">6.5%</div>
+                                </div>
+                            </div>
+                            <div class="bm-bottom" onclick="openAddModal('', 'expense')">
+                                <i class="fa-solid fa-plus"></i> ADD EXPENSE
+                            </div>
+                            <div class="bm-bottom" onclick="openAddModal('', 'income')">
+                                <i class="fa-solid fa-plus"></i> ADD money
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add Money / Transfer Grid -->
+                    <div class="dashboard-section">
+                        <div class="section-header" style="margin-bottom: 1.25rem;">
+                            <h3>Account Summary</h3>
+                        </div>
+                        <div class="summary-cards-wrapper">
+                            <div class="summary-card" onclick="openAddModal('Salary', 'income')">
+                                <div class="icon-sq bg-purple"><i class="fa-solid fa-bolt"></i></div>
+                                <p>Income</p>
+                                <h4 id="total-income">$0.00</h4>
+                                <div class="mini-trend text-emerald"><i class="fa-solid fa-arrow-up"></i> + 6.4%</div>
+                            </div>
+                            <div class="summary-card" onclick="openAddModal('', 'expense')">
+                                <div class="icon-sq bg-indigo"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+                                <p>Expense</p>
+                                <h4 id="total-expense">$0.00</h4>
+                                <div class="mini-trend text-danger"><i class="fa-solid fa-arrow-down"></i> - 3.1%</div>
+                            </div>
+                            <div class="summary-card"
+                                onclick="document.querySelector('[data-target=view-history]').click()">
+                                <div class="icon-sq" style="background:var(--orange);"><i
+                                        class="fa-regular fa-clock"></i></div>
+                                <p>Upcoming</p>
+                                <h4>Fixed</h4>
+                                <div class="mini-trend text-emerald"><i class="fa-solid fa-arrow-up"></i> + 10.3%</div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                </div>
+
+                <!-- VIEW: CATEGORIES -->
+                <div id="view-categories" class="page-view">
+
+                    <!-- Categories / Quick Add -->
+                    <section class="dashboard-section mt-5">
+                        <div class="search-wrap"
+                            style="margin-bottom: 2rem; border-radius: 50px; padding: 0.85rem 1.25rem; background: var(--bg-surface); box-shadow: var(--shadow-sm);">
+                            <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                            <input type="text" id="cat-search" placeholder="Search for Categories"
+                                style="width: 100%; padding-left: 0.5rem; border: none; background: transparent; outline: none; font-size: 0.95rem; color: var(--text-main);">
+                        </div>
+
+                        <div class="categories-wrapper" id="categories-wrapper">
+                            <!-- Dynamic Most Used -->
+                            <div class="category-group" id="most-used-group">
+                                <h4>Most Used <i class="fa-solid fa-fire text-orange"></i></h4>
+                                <div class="category-grid" id="most-used-grid">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- 🏠 Bills & Utilities -->
+                            <div class="category-group">
+                                <h4>🏠 Bills & Utilities</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Electricity', 'expense')">
+                                        <div class="cat-icon bg-info"><i class="fa-solid fa-bolt"></i></div>
+                                        <span>Electricity</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Water', 'expense')">
+                                        <div class="cat-icon bg-cyan"><i class="fa-solid fa-droplet"></i></div>
+                                        <span>Water</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Gas', 'expense')">
+                                        <div class="cat-icon bg-orange"><i class="fa-solid fa-fire-flame-simple"></i>
+                                        </div><span>Gas</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Wifi / Internet', 'expense')">
+                                        <div class="cat-icon bg-teal"><i class="fa-solid fa-wifi"></i></div>
+                                        <span>Internet</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Mobile Recharge', 'expense')">
+                                        <div class="cat-icon bg-primary"><i class="fa-solid fa-mobile-screen"></i></div>
+                                        <span>Mobile</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Television / OTT', 'expense')">
+                                        <div class="cat-icon bg-purple"><i class="fa-solid fa-tv"></i></div>
+                                        <span>Television</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🛍️ Shopping & Lifestyle -->
+                            <div class="category-group">
+                                <h4>🛍️ Shopping & Lifestyle</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Shopping', 'expense')">
+                                        <div class="cat-icon bg-pink"><i class="fa-solid fa-bag-shopping"></i></div>
+                                        <span>Shopping</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Groceries', 'expense')">
+                                        <div class="cat-icon bg-emerald"><i class="fa-solid fa-basket-shopping"></i>
+                                        </div><span>Groceries</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Clothing', 'expense')">
+                                        <div class="cat-icon bg-indigo"><i class="fa-solid fa-shirt"></i></div>
+                                        <span>Clothing</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Electronics', 'expense')">
+                                        <div class="cat-icon bg-teal"><i class="fa-solid fa-laptop"></i></div>
+                                        <span>Electronics</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Online Orders', 'expense')">
+                                        <div class="cat-icon bg-orange"><i class="fa-solid fa-box"></i></div>
+                                        <span>Online Orders</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🍔 Food & Dining -->
+                            <div class="category-group">
+                                <h4>🍔 Food & Dining</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Restaurants', 'expense')">
+                                        <div class="cat-icon bg-warning"><i class="fa-solid fa-utensils"></i></div>
+                                        <span>Restaurants</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Fast Food', 'expense')">
+                                        <div class="cat-icon bg-danger"><i class="fa-solid fa-burger"></i></div>
+                                        <span>Fast Food</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Coffee', 'expense')">
+                                        <div class="cat-icon bg-warning"><i class="fa-solid fa-mug-hot"></i></div>
+                                        <span>Coffee</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Food Delivery', 'expense')">
+                                        <div class="cat-icon bg-danger"><i class="fa-solid fa-motorcycle"></i></div>
+                                        <span>Delivery</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🚗 Transport & Travel -->
+                            <div class="category-group">
+                                <h4>🚗 Transport & Travel</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Fuel / Petrol', 'expense')">
+                                        <div class="cat-icon bg-info"><i class="fa-solid fa-gas-pump"></i></div>
+                                        <span>Fuel</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Cab / Taxi', 'expense')">
+                                        <div class="cat-icon bg-orange"><i class="fa-solid fa-taxi"></i></div><span>Cab
+                                            / Taxi</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Bus / Train', 'expense')">
+                                        <div class="cat-icon bg-primary"><i class="fa-solid fa-train"></i></div>
+                                        <span>Bus / Train</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Flights', 'expense')">
+                                        <div class="cat-icon bg-cyan"><i class="fa-solid fa-plane"></i></div>
+                                        <span>Flights</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Parking', 'expense')">
+                                        <div class="cat-icon bg-info"><i class="fa-solid fa-square-parking"></i></div>
+                                        <span>Parking</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🏥 Health & Medical -->
+                            <div class="category-group">
+                                <h4>🏥 Health & Medical</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Doctor', 'expense')">
+                                        <div class="cat-icon bg-danger"><i class="fa-solid fa-user-doctor"></i></div>
+                                        <span>Doctor</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Medicines', 'expense')">
+                                        <div class="cat-icon bg-emerald"><i class="fa-solid fa-pills"></i></div>
+                                        <span>Medicines</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Tests', 'expense')">
+                                        <div class="cat-icon bg-purple"><i class="fa-solid fa-vial"></i></div>
+                                        <span>Tests</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Health Insurance', 'expense')">
+                                        <div class="cat-icon bg-emerald"><i class="fa-solid fa-shield-heart"></i></div>
+                                        <span>Insurance</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 💼 Finance & Payments -->
+                            <div class="category-group">
+                                <h4>💼 Finance & Payments</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Send Money', 'expense')">
+                                        <div class="cat-icon bg-success"><i class="fa-solid fa-paper-plane"></i></div>
+                                        <span>Send Money</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('EMI / Installments', 'expense')">
+                                        <div class="cat-icon bg-orange"><i class="fa-solid fa-calendar-check"></i></div>
+                                        <span>EMI</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Loan Payment', 'expense')">
+                                        <div class="cat-icon bg-purple"><i class="fa-solid fa-money-bill-transfer"></i>
+                                        </div><span>Loan</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Credit Card Bill', 'expense')">
+                                        <div class="cat-icon bg-indigo"><i class="fa-solid fa-credit-card"></i></div>
+                                        <span>Credit Card</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Investments', 'expense')">
+                                        <div class="cat-icon bg-emerald"><i class="fa-solid fa-chart-line"></i></div>
+                                        <span>Investments</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🎮 Entertainment & Fun -->
+                            <div class="category-group">
+                                <h4>🎮 Entertainment & Fun</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Movies', 'expense')">
+                                        <div class="cat-icon bg-purple"><i class="fa-solid fa-film"></i></div>
+                                        <span>Movies</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Games', 'expense')">
+                                        <div class="cat-icon bg-indigo"><i class="fa-solid fa-gamepad"></i></div>
+                                        <span>Games</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Subscriptions', 'expense')">
+                                        <div class="cat-icon bg-cyan"><i class="fa-solid fa-repeat"></i></div>
+                                        <span>Subscripts</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Events', 'expense')">
+                                        <div class="cat-icon bg-pink"><i class="fa-solid fa-calendar-day"></i></div>
+                                        <span>Events</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 🎁 Others & Custom -->
+                            <div class="category-group">
+                                <h4>🎁 Others</h4>
+                                <div class="category-grid">
+                                    <div class="category-item" onclick="openAddModal('Gifts', 'expense')">
+                                        <div class="cat-icon bg-pink"><i class="fa-solid fa-gift"></i></div>
+                                        <span>Gifts</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Donations', 'expense')">
+                                        <div class="cat-icon bg-success"><i class="fa-solid fa-hand-holding-heart"></i>
+                                        </div><span>Donations</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Deals / Offers', 'expense')">
+                                        <div class="cat-icon bg-indigo"><i class="fa-solid fa-tags"></i></div>
+                                        <span>Deals</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('Miscellaneous', 'expense')">
+                                        <div class="cat-icon bg-gray" style="background:#64748b;"><i
+                                                class="fa-solid fa-box-open"></i></div><span>Misc</span>
+                                    </div>
+                                    <div class="category-item" onclick="openAddModal('', 'expense')">
+                                        <div class="cat-icon bg-custom"
+                                            style="background:var(--bg-surface-elevated); border:2px dashed var(--border); color:var(--text-muted); box-shadow:none;">
+                                            <i class="fa-solid fa-plus"></i>
+                                        </div>
+                                        <span>Custom</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- VIEW: ANALYTICS -->
+                <div id="view-analytics" class="page-view">
+                    <!-- Analytics Dashboard -->
+                    <section class="dashboard-section mt-5">
+                        <div class="section-header">
+                            <h3>Analytics</h3>
+                        </div>
+                        <div class="analytics-grid">
+                            <!-- Health Score -->
+                            <div class="card chart-card flex-center">
+                                <div class="card-header w-100">
+                                    <h4>Financial Health</h4>
+                                </div>
+                                <div class="health-score-container">
+                                    <div class="score-circle" id="health-score-circle">
+                                        <h1 id="health-score-value">0</h1>
+                                        <p id="health-score-label">Neutral</p>
+                                    </div>
+                                    <p class="text-sm text-muted mt-2 text-center" id="health-score-text">Add income &
+                                        expenses to calc score.</p>
+                                </div>
+                            </div>
+                            <!-- Weekly Trend Graph -->
+                            <div class="card chart-card">
+                                <div class="card-header">
+                                    <h4>Weekly Trend</h4>
+                                    <span class="text-xs text-muted">Last 7 Days</span>
+                                </div>
+                                <div class="chart-wrapper">
+                                    <canvas id="weeklyChart"></canvas>
+                                </div>
+                            </div>
+                            <!-- Category Doughnut -->
+                            <div class="card chart-card">
+                                <div class="card-header">
+                                    <h4>Expenses by Category</h4>
+                                </div>
+                                <div class="chart-wrapper">
+                                    <canvas id="categoryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- VIEW: HISTORY -->
+                <div id="view-history" class="page-view">
+                    <!-- Transaction History -->
+                    <section class="dashboard-section mt-5 mb-5 pb-5">
+                        <div class="section-header" style="flex-wrap: wrap; gap: 0.75rem;">
+                            <h3>Transaction History</h3>
+                            <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+                                <button class="btn btn-primary" onclick="exportData()" style="font-size:0.75rem; padding:0.5rem 0.9rem; background:var(--success);">
+                                    <i class="fa-solid fa-download"></i> Export
+                                </button>
+                                <label class="btn btn-primary" style="font-size:0.75rem; padding:0.5rem 0.9rem; background:var(--info); cursor:pointer;">
+                                    <i class="fa-solid fa-upload"></i> Import
+                                    <input type="file" accept=".json" onchange="importData(event)" style="display:none;">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Filters -->
+                        <div class="filter-bar card mb-3">
+                            <div class="search-wrap">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="search-tx" placeholder="Search by notes or category...">
+                            </div>
+                            <div class="filter-controls">
+                                <select id="filter-type">
+                                    <option value="all">All Types</option>
+                                    <option value="expense">Expense Only</option>
+                                    <option value="income">Income Only</option>
+                                </select>
+                                <select id="filter-date">
+                                    <option value="all">Any Date</option>
+                                    <option value="7">Last 7 Days</option>
+                                    <option value="30">Last 30 Days</option>
+                                </select>
+                                <button class="icon-btn highlight" id="clear-filters" title="Reset Filters"><i
+                                        class="fa-solid fa-rotate-left"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Tx List -->
+                        <div class="transaction-list" id="transaction-list">
+                            <!-- Populated by JS -->
+                        </div>
+                        <div id="no-tx-message" class="empty-state hidden">
+                            <i class="fa-solid fa-folder-open empty-icon"></i>
+                            <p>No transactions found.</p>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-target="view-home"><i class="fa-solid fa-house"></i><span>Home</span></div>
+        <div class="nav-item" data-target="view-categories"><i
+                class="fa-solid fa-border-all"></i><span>Categories</span></div>
+        <div class="nav-item" data-target="view-analytics"><i class="fa-solid fa-chart-pie"></i><span>Analytics</span>
+        </div>
+        <div class="nav-item" data-target="view-history"><i
+                class="fa-solid fa-clock-rotate-left"></i><span>History</span></div>
+    </nav>
+
+    <!-- Floating Action Button -->
+    <button class="fab-btn" onclick="openAddModal('', 'expense')" title="Add Transaction">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Add Expense Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Transaction</h2>
+                <button class="close-modal" onclick="closeAddModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="add-form" class="modal-body">
+                <div class="amount-input-group">
+                    <span class="currency-symbol" id="modal-currency-sym">$</span>
+                    <input type="number" id="modal-amount" placeholder="0.00" step="0.01" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <div class="custom-select-wrapper">
+                        <i class="fa-solid fa-list select-icon"></i>
+                        <input type="text" id="modal-category" placeholder="Type category (e.g. Food, Travel)" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group half">
+                        <label>Date</label>
+                        <input type="date" id="modal-date" required>
+                    </div>
+                    <div class="form-group half">
+                        <label>Type</label>
+                        <select id="modal-type">
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Notes (Optional)</label>
+                    <textarea id="modal-notes" rows="2" placeholder="Write some notes..."></textarea>
+                </div>
+
+                <div class="form-group checkbox-group pb-2 pt-2">
+                    <label style="display: flex; gap: 0.5rem; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="modal-split-toggle"> <span
+                            style="margin:0; font-size: 0.875rem; font-weight: 500;">Split Expense? (Share with
+                            friends)</span>
+                    </label>
+                </div>
+
+                <div class="form-group hidden" id="modal-split-details">
+                    <label>How many people? (Including you)</label>
+                    <input type="number" id="modal-split-count" min="2" max="20" placeholder="e.g. 2">
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mt-2">Save Transaction</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
